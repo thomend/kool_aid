@@ -348,12 +348,19 @@ export default function App() {
           factors={factors}
           onFactorsChange={changeFactors}
           infoOpen={infoOpen}
-          onToggleInfo={() => setInfoOpen((o) => !o)}
+          onToggleInfo={() => {
+            // small screens: the info popup lies over the panel, so fold the panel first
+            if (!infoOpen && small) setPanelCollapsed(true);
+            setInfoOpen(!infoOpen);
+          }}
           collapsible={small}
           collapsed={panelCollapsed}
           onToggleCollapsed={() => {
-            // unfolding: the inspector would cover the panel, close it
-            if (panelCollapsed) setSelection(null);
+            // unfolding: the inspector and (small screens) the info popup would cover the panel, close them
+            if (panelCollapsed) {
+              setSelection(null);
+              if (small) setInfoOpen(false);
+            }
             setPanelCollapsed(!panelCollapsed);
           }}
           childrenActive={picking !== "off" || routeLoading || routes !== null || routeError !== null}

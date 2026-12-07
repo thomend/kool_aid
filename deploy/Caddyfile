@@ -4,6 +4,12 @@
 #                 domain   = normal Let's Encrypt certificate for a domain
 #                 internal = Caddy's own CA (browser warning; fallback if "ip" fails)
 
+{
+	# Browsers send no server name (SNI) when opening a bare IP, and inside
+	# Docker Caddy can't tell which certificate to use without one
+	default_sni {$SITE_ADDRESS}
+}
+
 (tls_ip) {
 	tls {
 		issuer acme {
