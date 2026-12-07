@@ -13,6 +13,8 @@ Plain Dijkstra on ~14k nodes: a comparison takes ~50-100 ms, no graph library ne
 
 import heapq
 import math
+import os
+import threading
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -21,6 +23,11 @@ from .graph import DEFAULT_PROFILE, PROFILES, store
 
 WALK_SPEED_M_S = 1.3  # a relaxed walking pace
 SNAP_MAX_M = 300.0
+
+# Each comparison is ~50-100 ms of pure Python. Cap how many run at once, so a
+# flood of requests answers 503 instead of queueing up and starving the rest.
+MAX_CONCURRENT = int(os.environ.get("KOOL_ROUTE_CONCURRENCY", "4"))
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
 
 router = APIRouter(prefix="/api/route", tags=["route"])
 
@@ -158,6 +165,15 @@ def compare_routes(
         raise HTTPException(503, "No cost model yet, run scripts/build_layout.py")
     if profile not in PROFILES:
         raise HTTPException(422, f"profile must be one of {', '.join(PROFILES)}")
+    if not _slots.acquire(blocking=False):
+        raise HTTPException(503, "Too many route requests right now, try again in a moment")
+    try:
+        return _compare(start, end, model, profile, trees, fountains, slope)
+    finally:
+        _slots.release()
+
+
+def _compare(start, end, model, profile, trees, fountains, slope):
     network.ensure()
     a, b = _point(start, "start"), _point(end, "end")
     if a[0] == b[0]:

@@ -3,7 +3,8 @@
 The database is read once at startup (read-only) and kept in memory, so the
 API never holds a lock on the file and the pipeline can rebuild it at any
 time. Call POST /api/graph/reload afterwards to pick up the new data
-(it also reloads the cost-space layouts).
+(it also reloads the cost-space layouts). That endpoint lives on
+`admin_router`, which app.py leaves out in production.
 """
 
 import json
@@ -23,6 +24,7 @@ PROFILES = ("low", "medium", "high")
 DEFAULT_PROFILE = "medium"
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
+admin_router = APIRouter(prefix="/api/graph", tags=["graph"])  # dev only, see app.py
 
 
 class Bounds(BaseModel):
@@ -319,7 +321,7 @@ def get_edge(edge_id: int):
     return edge
 
 
-@router.post("/reload", response_model=GraphMeta)
+@admin_router.post("/reload", response_model=GraphMeta)
 def reload():
     """Re-read the database (graph and cost-space layouts), e.g. after a rebuild."""
     from .layout import store as layout_store

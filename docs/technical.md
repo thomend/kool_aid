@@ -127,7 +127,7 @@ In the browser, the slider interpolates every vertex linearly between map positi
 
 ### 4.8 Backend caching
 
-The API keeps the graph and pre-serialised GeoJSON in memory. Cost-space payloads (~4 MB each) are built from the stored warp on first request (~1 s) and cached; after startup, a background thread builds all 24 so switching is instant. `POST /api/graph/reload` re-reads the database after a pipeline run.
+The API keeps the graph and pre-serialised GeoJSON in memory. Cost-space payloads (~4 MB each) are built from the stored warp on first request (~1 s) and cached; after startup, a background thread builds all 24 so switching is instant. `POST /api/graph/reload` re-reads the database after a pipeline run (dev only; in production, restart the container).
 
 ### 4.9 How correctness was checked
 

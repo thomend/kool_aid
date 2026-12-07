@@ -1,0 +1,16 @@
+# Keep the build context small: the image only needs api/, web/, data/basel.duckdb
+# and requirements-prod.txt
+.git
+.devcontainer
+.ruff_cache
+**/__pycache__
+**/node_modules
+web/dist
+data/cache
+data/KL_Stadtklima_*
+presentation
+notebooks
+docs
+scripts
+*.env
+.env*

@@ -1,0 +1,45 @@
+# HTTPS reverse proxy for Walkable Basel. Values come from deploy/.env.
+#   SITE_ADDRESS  the VM's public IP (or a domain later)
+#   TLS_MODE      ip       = Let's Encrypt certificate for a bare IP (6-day certs, auto-renewed)
+#                 domain   = normal Let's Encrypt certificate for a domain
+#                 internal = Caddy's own CA (browser warning; fallback if "ip" fails)
+
+(tls_ip) {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+}
+
+(tls_domain) {
+}
+
+(tls_internal) {
+	tls internal
+}
+
+{$SITE_ADDRESS} {
+	import tls_{$TLS_MODE}
+
+	# No "log" directive: Caddy writes no access log. Keep it that way, since
+	# /api/route URLs contain people's start and end coordinates.
+
+	# The app only serves GET; reload endpoints and API docs are dev-only
+	# (the app hides them too, this is a second layer)
+	@write not method GET HEAD
+	respond @write 405
+	@blocked path /api/graph/reload /api/layout/reload /docs /docs/* /redoc /openapi.json
+	respond @blocked 404
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		-Server
+	}
+
+	encode zstd gzip
+	reverse_proxy app:8000
+}

@@ -1,0 +1,9 @@
+# Runtime dependencies of api/ only (no Jupyter, geopandas, rasterio).
+# Compile: uv pip compile requirements-prod.in -c requirements.txt -o requirements-prod.txt
+fastapi
+uvicorn[standard]
+duckdb
+numpy
+pyproj
+shapely
+pandas  # duckdb .fetchdf() in api/layout.py

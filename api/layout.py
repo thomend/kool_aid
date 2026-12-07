@@ -335,12 +335,3 @@ def get_cost_space(
     if payload is None:
         raise HTTPException(503, store.error or "Layout not loaded")
     return Response(payload, media_type="application/json")
-
-
-@router.post("/reload")
-def reload():
-    """Re-read the layout, e.g. after running build_layout.py."""
-    store.load()
-    if store.error:
-        raise HTTPException(503, store.error)
-    return {"ok": True}

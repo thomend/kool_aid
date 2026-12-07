@@ -75,6 +75,8 @@ cd web && npm install && npm run dev                 # app at http://localhost:5
 
 Without the Vite dev server: `cd web && npm run build`, then the API serves the app at http://localhost:8050.
 
+To put it on a server, use the production setup in [deploy/](deploy/README.md) (Docker Compose + Caddy), not `fastapi dev`.
+
 ```
 OSM, data.bs.ch, Stadtklima ──▶ scripts/ ──▶ data/basel.duckdb ──▶ api/ (FastAPI) ──▶ web/ (React, MapLibre, deck.gl)
 ```
@@ -114,7 +116,7 @@ The `fetch_` scripts and the first run of the tree, fountain and slope scripts n
 | `GET /api/graph/edges/{id}` · `/nodes/{id}` | One edge or node |
 | `GET /api/layout/cost-space?profile=medium&trees=true&fountains=true&slope=true` | Map and cost-space positions for a profile and factor variant |
 | `GET /api/route?start=lon,lat&end=lon,lat&profile=medium&trees=true&fountains=true&slope=true` | Shortest and coolest walking route between two points |
-| `POST /api/graph/reload` | Reload the database after a rebuild |
+| `POST /api/graph/reload` | Reload the database after a rebuild (dev only, off when `KOOL_ENV=production`) |
 
 ## Good to know
 
