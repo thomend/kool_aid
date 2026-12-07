@@ -113,7 +113,7 @@ Python dependencies for the image live in `requirements-prod.in`; recompile with
 
 ## Monitoring
 
-- **Uptime**: an external check on `https://<your-ip>/api/graph/meta` (e.g. UptimeRobot, Uptime Kuma on another machine). Docker restarts crashed containers itself (`restart: unless-stopped`, healthcheck).
+- **Uptime**: an external check on `https://<your-ip>/api/graph/meta` (e.g. UptimeRobot, Uptime Kuma on another machine). Docker restarts crashed containers itself (`restart: always`, healthcheck).
 - **Disk**: `df -h /` now and then; `docker system df` shows image/build cache, `docker system prune` frees it.
 - **Memory**: the app uses ~400 MB (`docker stats`). `APP_MEM_LIMIT` in `.env` caps it.
 
@@ -126,3 +126,22 @@ Python dependencies for the image live in `requirements-prod.in`; recompile with
 
 - `KOOL_ROUTE_CONCURRENCY` (default 4): how many route computations may be in progress at once. They share one CPU core (Python's GIL), so a higher number doesn't add throughput, it only lets more requests wait; lower it if routes get slow under load.
 - One uvicorn worker is deliberate: each worker loads its own copy of the graph and rebuilds all layouts. Only add workers (in `deploy/Dockerfile`) if the VM has spare cores and RAM and the app is busy.
+
+## After a reboot
+
+Both containers have `restart: always`, so they start again on their own once Docker runs. Ubuntu's `docker.io` package starts Docker at boot; check with `systemctl is-enabled docker` (should say `enabled`). After a reboot the site is back in ~30 s (Caddy may answer 502 for a few seconds while the app builds its layouts).
+
+## Podman
+
+The same files work with `podman compose` (Podman 5, as in Ubuntu 26.04). Run the same commands with `podman` in place of `docker`. Differences:
+
+- **Start after reboot**: Podman has no daemon, so `restart: always` alone doesn't survive a reboot. Enable the service that restarts those containers at boot:
+  - rootful (`sudo podman ...`): `sudo systemctl enable podman-restart.service`
+  - rootless: `systemctl --user enable podman-restart.service` and `sudo loginctl enable-linger $USER` (so your user's services run without you being logged in)
+- **Ports 80/443 when rootless**: normal users can't bind ports below 1024. Allow it once:
+  ```bash
+  echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/90-unprivileged-ports.conf
+  sudo sysctl --system
+  ```
+- **Startup order**: older `podman-compose` versions ignore "wait until the app is healthy", so Caddy may start first and answer 502 for ~30 s. Harmless.
+- **Firewall**: the same rule applies, only Caddy publishes ports.

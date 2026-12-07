@@ -40,6 +40,13 @@
 		-Server
 	}
 
+	# Caching, mainly for phones (first visit ~2.5 MB): built JS/CSS have hashed
+	# names and never change; graph and cost-space data only change on a redeploy
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@data path /api/graph/* /api/layout/*
+	header @data Cache-Control "public, max-age=3600"
+
 	encode zstd gzip
 	reverse_proxy app:8000
 }

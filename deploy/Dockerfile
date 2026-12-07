@@ -2,7 +2,7 @@
 # Build from the repo root: docker compose -f deploy/compose.yaml build
 
 # ---- frontend ----
-FROM node:24-slim AS web
+FROM docker.io/library/node:24-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -10,7 +10,7 @@ COPY web/ ./
 RUN npm run build
 
 # ---- runtime ----
-FROM python:3.12-slim-bookworm
+FROM docker.io/library/python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     KOOL_ENV=production \
@@ -31,8 +31,7 @@ RUN test "$(stat -c %s data/basel.duckdb)" -gt 1000000 \
 
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/graph/meta', timeout=4)"
+# Healthcheck: in deploy/compose.yaml (Podman's default image format drops HEALTHCHECK)
 
 # One worker: each one holds its own copy of the graph and builds all 24 layouts.
 # No access log: route URLs contain people's start and end coordinates.

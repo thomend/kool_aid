@@ -103,7 +103,7 @@ Each street is coloured by its cost per metre divided by the **reference**: the 
 
 ### 4.5 Factors on the map
 
-Switched-on factors are drawn in the geographic view with the toggle buttons' own symbols: the SVG paths are shared (`components/Icons.tsx`), drawn onto a coloured badge with Canvas `Path2D` and handed to MapLibre whenever a style asks for them (`styleimagemissing`), so they survive theme changes. Trees and fountains come from `/api/graph/factors`. All factor icons appear from zoom 16.5 (`ICON_MIN_ZOOM` in `map/style.ts`), trees as dots from zoom 14 before that; MapLibre hides overlapping icons. Steep streets (mean gradient ≥ 6 %) get an icon at their middle (`symbol-placement: line-center`) on the edge layer itself, so no extra data is needed.
+Switched-on factors are drawn in the geographic view with the toggle buttons' own symbols: the SVG paths are shared (`components/Icons.tsx`), drawn onto a coloured badge with Canvas `Path2D` and handed to MapLibre whenever a style asks for them (`setMissingStyleImageResolver`), so they survive theme changes. Trees and fountains come from `/api/graph/factors`. All factor icons appear from zoom 16.5 (`ICON_MIN_ZOOM` in `map/style.ts`), trees as dots from zoom 14 before that; MapLibre hides overlapping icons. Steep streets (mean gradient ≥ 6 %) get an icon at their middle (`symbol-placement: line-center`) on the edge layer itself, so no extra data is needed.
 
 ### 4.6 Cost space: diffusion cartogram (`build_layout.py`, `cartogram.py`)
 

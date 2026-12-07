@@ -16,6 +16,7 @@ import { factorIcon } from "../map/icons";
 import { formatHeatRatio, formatLength } from "../format";
 import type { HeatProfile } from "../profiles";
 import { costFactor, referenceMedian, factorsKey, type Factors } from "../costModel";
+import { NO_HOVER, matches, tooltipPlacement } from "../media";
 
 // Data credits besides the basemap's own (OpenFreeMap, OpenMapTiles, OSM)
 const DATA_ATTRIBUTION = [
@@ -180,12 +181,15 @@ export function MapView({
     };
 
     // factor icons are drawn on demand, also after a restyle
-    map.on("styleimagemissing", (e) => {
-      const icon = factorIcon(e.id);
-      if (icon && !map.hasImage(e.id)) map.addImage(e.id, icon.image, { pixelRatio: icon.pixelRatio });
+    // (MapLibre 6: only a resolver can supply the image, a "styleimagemissing" listener is too late)
+    map.setMissingStyleImageResolver((id) => {
+      const icon = factorIcon(id);
+      if (icon && !map.hasImage(id)) map.addImage(id, icon.image, { pixelRatio: icon.pixelRatio });
     });
 
     map.on("mousemove", (e) => {
+      // touch screens send a mousemove with every tap; there, taps do the work (see click)
+      if (matches(NO_HOVER)) return;
       if (handlers.current.picking) {
         // picking route points: no hover or tooltip, just a crosshair
         setHover(null);
@@ -229,6 +233,12 @@ export function MapView({
       if (handlers.current.picking) {
         handlers.current.onPick(e.lngLat.lng, e.lngLat.lat);
         return;
+      }
+      if (matches(NO_HOVER)) {
+        // no hover on touch screens: a tap on a tree or fountain shows its tooltip
+        // (and still selects the street underneath, the usual reason to tap)
+        const point = factorAt(e.point);
+        setTooltip(point ? { x: e.point.x, y: e.point.y, ...factorTooltip(point.properties) } : null);
       }
       const f = featureAt(e.point);
       handlers.current.onSelect(
@@ -312,7 +322,7 @@ export function MapView({
     <div className="map-wrap">
       <div ref={container} className="map" />
       {tooltip && (
-        <div className="tooltip glass" style={{ left: tooltip.x, top: tooltip.y }}>
+        <div {...tooltipPlacement(tooltip.x, tooltip.y, container.current?.clientWidth ?? 0)}>
           <div className="tooltip-title">{tooltip.title}</div>
           <div className="tooltip-detail">{tooltip.detail}</div>
         </div>

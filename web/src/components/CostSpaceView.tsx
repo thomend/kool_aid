@@ -14,6 +14,7 @@ import { STREET_WIDTH_RATIO, edgeColorFn, edgeWidthAtZoom, hexToRgba, type RGBA 
 import { deckZoomToMap, lv95ToWgs84, mapZoomToDeck, wgs84ToLv95 } from "../geo";
 import { formatHeatRatio, formatHighway, formatLength, formatPet } from "../format";
 import type { Selection } from "./MapView";
+import { NO_HOVER, matches, tooltipPlacement } from "../media";
 
 export interface CostSpaceHandle {
   zoomIn(): void;
@@ -562,7 +563,8 @@ export const CostSpaceView = forwardRef<CostSpaceHandle, Props>(function CostSpa
   ];
 
   const onHover = (info: PickingInfo) => {
-    if (!info.picked) return setHover(null);
+    // touch screens: no hover tooltips, a tap opens the inspector instead
+    if (!info.picked || matches(NO_HOVER)) return setHover(null);
     if (info.layer?.id === "edges") {
       const i = info.index;
       const pet = formatPet(data.edges.pet_mean_c[i]);
@@ -638,6 +640,8 @@ export const CostSpaceView = forwardRef<CostSpaceHandle, Props>(function CostSpa
         }}
         controller={CONTROLLER}
         layers={layers}
+        // phones have 3x screens; rendering at 2x looks the same and is far lighter
+        useDevicePixels={Math.min(window.devicePixelRatio, 2)}
         pickingRadius={5}
         onHover={onHover}
         getCursor={({ isDragging, isHovering }) =>
@@ -645,7 +649,7 @@ export const CostSpaceView = forwardRef<CostSpaceHandle, Props>(function CostSpa
         }
       />
       {hover && (
-        <div className="tooltip glass" style={{ left: hover.x, top: hover.y }}>
+        <div {...tooltipPlacement(hover.x, hover.y, container.current?.clientWidth ?? 0)}>
           <div className="tooltip-title">{hover.title}</div>
           <div className="tooltip-detail">{hover.detail}</div>
         </div>

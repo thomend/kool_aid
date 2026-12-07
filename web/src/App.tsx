@@ -21,6 +21,7 @@ import type { CostSpaceHandle } from "./components/CostSpaceView";
 import { MorphSlider } from "./components/MorphSlider";
 import { SegmentedControl } from "./components/SegmentedControl";
 import { MinusIcon, MoonIcon, PlusIcon, RecenterIcon, SunIcon } from "./components/Icons";
+import { SMALL_SCREEN, matches, useMediaQuery } from "./media";
 
 type View = "geographic" | "cost-space";
 
@@ -59,6 +60,11 @@ export default function App() {
   const [view, setView] = useState<View>("geographic");
   const [selection, setSelection] = useState<Selection>(null);
 
+  // Small screens: the panel sits over the bottom of the map, so it starts folded
+  // and folds again whenever the map is what the user needs to see
+  const small = useMediaQuery(SMALL_SCREEN);
+  const [panelCollapsed, setPanelCollapsed] = useState(() => matches(SMALL_SCREEN));
+
   // Route comparison: pick a start and a destination on the map
   const [picking, setPicking] = useState<RoutePicking>("off");
   const [routeEnds, setRouteEnds] = useState<{ start: [number, number]; end: [number, number] | null } | null>(
@@ -84,6 +90,9 @@ export default function App() {
     setRoutes(null);
     setRouteError(null);
   };
+  useEffect(() => {
+    if (small && (picking === "start" || selection)) setPanelCollapsed(true);
+  }, [small, picking, selection]);
   const focusNext = useRef(false);
   const mapRef = useRef<MapLibreMap | null>(null);
 
@@ -329,7 +338,8 @@ export default function App() {
         </div>
       )}
 
-      {meta && (
+      {/* small screens: the inspector takes the panel's place at the bottom */}
+      {meta && !(small && selection) && (
         <Panel
           meta={meta}
           scheme={scheme}
@@ -339,6 +349,14 @@ export default function App() {
           onFactorsChange={changeFactors}
           infoOpen={infoOpen}
           onToggleInfo={() => setInfoOpen((o) => !o)}
+          collapsible={small}
+          collapsed={panelCollapsed}
+          onToggleCollapsed={() => {
+            // unfolding: the inspector would cover the panel, close it
+            if (panelCollapsed) setSelection(null);
+            setPanelCollapsed(!panelCollapsed);
+          }}
+          childrenActive={picking !== "off" || routeLoading || routes !== null || routeError !== null}
         >
           <RouteSection
             scheme={scheme}

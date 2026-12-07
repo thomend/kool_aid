@@ -1007,3 +1007,57 @@ h3 {
     display: none;
   }
 }
+
+/* ---------- touch & small screens ---------- */
+
+/* tooltips in the right half open to the left of the pointer, so they stay on screen */
+.tooltip.flip {
+  transform: translate(calc(-100% - 14px), 14px);
+}
+
+/* fold button of the panel (small screens): points up when folded, down when open */
+.collapse-button svg {
+  transform: rotate(-90deg);
+  transition: transform 0.2s ease;
+}
+
+.collapse-button.open svg {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 720px) {
+  .panel {
+    /* clear of the home indicator; ends below the view switch, slider and map buttons */
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    max-height: calc(100% - 270px - env(safe-area-inset-bottom));
+  }
+
+  .panel.compact {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .panel.compact h1 {
+    font-size: 17px;
+  }
+
+  .panel.compact .panel-header .subtle {
+    font-size: 12px;
+  }
+
+  .inspector,
+  .info-popup {
+    bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  }
+
+  /* finger-sized buttons */
+  .info-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tooltip {
+    white-space: normal;
+    max-width: min(240px, calc(100vw - 48px));
+  }
+}

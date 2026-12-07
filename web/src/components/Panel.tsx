@@ -3,7 +3,7 @@ import type { Scheme } from "../map/basemap";
 import { HEAT_RATIOS, heatStops } from "../map/style";
 import { PROFILES, type HeatProfile } from "../profiles";
 import type { Factors } from "../costModel";
-import { CaneIcon, DropIcon, InfoIcon, RunIcon, SlopeIcon, TreeIcon, WalkIcon } from "./Icons";
+import { CaneIcon, ChevronIcon, DropIcon, InfoIcon, RunIcon, SlopeIcon, TreeIcon, WalkIcon } from "./Icons";
 
 const PROFILE_ICONS: Record<HeatProfile, () => React.JSX.Element> = {
   low: RunIcon,
@@ -22,6 +22,12 @@ interface Props {
   onToggleInfo: () => void;
   /** Extra sections (route comparison), shown above the legend. */
   children?: React.ReactNode;
+  /** Small screens: the panel can fold down to its header, the legend and an active route. */
+  collapsible: boolean;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  /** Keep the children visible while collapsed (a route is being picked or shown). */
+  childrenActive: boolean;
 }
 
 export function Panel({
@@ -34,13 +40,18 @@ export function Panel({
   infoOpen,
   onToggleInfo,
   children,
+  collapsible,
+  collapsed,
+  onToggleCollapsed,
+  childrenActive,
 }: Props) {
+  const compact = collapsible && collapsed;
   return (
-    <aside className="panel glass">
+    <aside className={`panel glass ${compact ? "compact" : ""}`}>
       <header className="panel-header">
         <div className="panel-title">
           <h1>Walkable Basel</h1>
-          <p className="subtle">Walking cost under heat stress</p>
+          <p className="subtle">{compact ? settingsSummary(profile, factors) : "Walking cost under heat stress"}</p>
         </div>
         <button
           className={`info-button ${infoOpen ? "active" : ""}`}
@@ -50,13 +61,31 @@ export function Panel({
         >
           <InfoIcon />
         </button>
+        {collapsible && (
+          <button
+            className={`info-button collapse-button ${compact ? "" : "open"}`}
+            aria-label={compact ? "Show settings" : "Hide settings"}
+            aria-expanded={!compact}
+            onClick={onToggleCollapsed}
+          >
+            <ChevronIcon />
+          </button>
+        )}
       </header>
-      <ProfilePicker profile={profile} onChange={onProfileChange} />
-      <FactorToggles factors={factors} onChange={onFactorsChange} />
-      {children}
-      <HeatLegend meta={meta} scheme={scheme} profile={profile} />
+      {!compact && <ProfilePicker profile={profile} onChange={onProfileChange} />}
+      {!compact && <FactorToggles factors={factors} onChange={onFactorsChange} />}
+      {/* folded: the route (while active) or else the legend, to stay small */}
+      {(!compact || childrenActive) && children}
+      {(!compact || !childrenActive) && <HeatLegend meta={meta} scheme={scheme} profile={profile} />}
     </aside>
   );
+}
+
+/** One line for the folded panel: what the map currently shows. */
+function settingsSummary(profile: HeatProfile, factors: Factors) {
+  const label = PROFILES.find((p) => p.key === profile)?.label ?? profile;
+  const on = FACTOR_TOGGLES.filter(({ key }) => factors[key]).map(({ label }) => label.toLowerCase());
+  return `${label} heat sensitivity · ${on.length ? on.join(", ") : "heat only"}`;
 }
 
 function ProfilePicker({

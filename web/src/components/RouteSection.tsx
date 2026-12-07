@@ -2,6 +2,7 @@ import type { Route, RouteComparison } from "../api";
 import { formatLength } from "../format";
 import { ROUTE_COLOR } from "../map/style";
 import type { Scheme } from "../map/basemap";
+import { NO_HOVER, matches } from "../media";
 
 export type RoutePicking = "off" | "start" | "end";
 
@@ -19,11 +20,14 @@ interface Props {
 
 export function RouteSection({ scheme, picking, onPick, onClear, canPick, routes, loading, error }: Props) {
   // instructions only while picking; the explanation is in the info popup
+  const touch = matches(NO_HOVER);
   const hint =
     picking === "start"
-      ? "Click the start on the map. Esc to stop."
+      ? touch
+        ? "Tap the start on the map."
+        : "Click the start on the map. Esc to stop."
       : picking === "end"
-        ? "Now click the destination."
+        ? `Now ${touch ? "tap" : "click"} the destination.`
         : null;
   return (
     <section className="panel-section">
