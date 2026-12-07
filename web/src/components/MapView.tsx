@@ -17,13 +17,8 @@ import { formatHeatRatio, formatLength } from "../format";
 import type { HeatProfile } from "../profiles";
 import { costFactor, referenceMedian, factorsKey, type Factors } from "../costModel";
 import { NO_HOVER, matches, tooltipPlacement } from "../media";
+import { DATA_ATTRIBUTION_HTML } from "../attribution";
 
-// Data credits besides the basemap's own (OpenFreeMap, OpenMapTiles, OSM)
-const DATA_ATTRIBUTION = [
-  '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">Stadtklimaanalyse Basel-Stadt (CC BY 4.0)</a>',
-  '<a href="https://data.bs.ch" target="_blank" rel="noreferrer">data.bs.ch</a>',
-  '<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">swisstopo</a>',
-];
 
 setWorkerUrl(workerUrl);
 
@@ -135,7 +130,7 @@ export function MapView({
     // which also covers the graph data. The other datasets are credited here
     // (Stadtklima is CC BY 4.0, which requires it). Start collapsed to the (i) button.
     map.addControl(
-      new AttributionControl({ compact: true, customAttribution: DATA_ATTRIBUTION }),
+      new AttributionControl({ compact: true, customAttribution: DATA_ATTRIBUTION_HTML }),
       "bottom-right",
     );
     map.once("load", () =>

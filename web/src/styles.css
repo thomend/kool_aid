@@ -340,7 +340,8 @@ h1 {
   line-height: 1.45;
 }
 
-.info-popup .close {
+.info-popup .close,
+.attribution .close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -847,38 +848,15 @@ h3 {
 /* ---------- small screens ---------- */
 
 @media (max-width: 720px) {
+  /* the panel, info popup and inspector are placed by .bottom-stack (below) */
   .panel {
-    top: auto;
-    left: var(--gutter);
-    right: var(--gutter);
-    bottom: 48px;
-    width: auto;
-    padding: 14px;
     gap: 12px;
-  }
-
-  .info-popup {
-    top: auto;
-    left: var(--gutter);
-    right: var(--gutter);
-    bottom: var(--gutter);
-    width: auto;
-    max-height: 70%;
   }
 
   .view-switch {
     left: var(--gutter);
     transform: none;
     animation: none;
-  }
-
-  .inspector {
-    left: var(--gutter);
-    right: var(--gutter);
-    bottom: var(--gutter);
-    width: auto;
-    max-height: 55%;
-    z-index: 2;
   }
 }
 
@@ -1025,16 +1003,84 @@ h3 {
   transform: rotate(90deg);
 }
 
+/* Bottom cards (App.tsx): on desktop the wrapper has no box and each card keeps
+   its own position; on small screens they form one column, so they never overlap */
+.bottom-stack {
+  display: contents;
+}
+
 @media (max-width: 720px) {
-  .panel {
-    /* clear of the home indicator; ends below the view switch, slider and map buttons */
-    bottom: calc(48px + env(safe-area-inset-bottom));
-    max-height: calc(100% - 270px - env(safe-area-inset-bottom));
+  .bottom-stack {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+    /* ends below the view switch, morph slider and map buttons at the top */
+    max-height: calc(100% - 228px - env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 2;
+    pointer-events: none; /* the gaps between cards stay part of the map */
+  }
+
+  /* same size, padding and spacing for every card; tall ones scroll inside */
+  .bottom-stack > * {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-height: none;
+    min-height: 0;
+    flex: 0 1 auto;
+    overflow-y: auto;
+    padding: 14px;
+    pointer-events: auto;
+  }
+
+  /* the folded panel and the credits keep their size, the info popup or inspector scrolls */
+  .bottom-stack > .panel.compact,
+  .bottom-stack > .attribution {
+    flex-shrink: 0;
   }
 
   .panel.compact {
-    padding: 12px 14px;
     gap: 10px;
+  }
+
+  /* credits: a small round button at the bottom right, unfolding into a full-width card */
+  .bottom-stack > .attribution-button {
+    align-self: flex-end;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--text-2);
+  }
+
+  .attribution {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: var(--radius-lg);
+  }
+
+  .attribution .section-label {
+    margin-top: 0;
+  }
+
+  .attribution p.small {
+    line-height: 1.5;
+    padding-right: 30px; /* clear of the close button */
+  }
+
+  .attribution a {
+    color: var(--text-2);
+  }
+
+  /* MapLibre's own credits would sit under the stack: replaced by the card */
+  .maplibregl-ctrl-attrib {
+    display: none;
   }
 
   .panel.compact h1 {
@@ -1043,11 +1089,6 @@ h3 {
 
   .panel.compact .panel-header .subtle {
     font-size: 12px;
-  }
-
-  .inspector,
-  .info-popup {
-    bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
   }
 
   /* finger-sized buttons */

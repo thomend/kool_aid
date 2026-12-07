@@ -16,6 +16,7 @@ import { ALL_FACTORS, factorsKey, type Factors } from "./costModel";
 import { MapView, boundsOf, type Selection } from "./components/MapView";
 import { Panel } from "./components/Panel";
 import { InfoPopup } from "./components/InfoPopup";
+import { Attribution } from "./components/Attribution";
 import { Inspector } from "./components/Inspector";
 import type { CostSpaceHandle } from "./components/CostSpaceView";
 import { MorphSlider } from "./components/MorphSlider";
@@ -338,53 +339,71 @@ export default function App() {
         </div>
       )}
 
-      {/* small screens: the inspector takes the panel's place at the bottom */}
-      {meta && !(small && selection) && (
-        <Panel
-          meta={meta}
-          scheme={scheme}
-          profile={profile}
-          onProfileChange={changeProfile}
-          factors={factors}
-          onFactorsChange={changeFactors}
-          infoOpen={infoOpen}
-          onToggleInfo={() => {
-            // small screens: the info popup lies over the panel, so fold the panel first
-            if (!infoOpen && small) setPanelCollapsed(true);
-            setInfoOpen(!infoOpen);
-          }}
-          collapsible={small}
-          collapsed={panelCollapsed}
-          onToggleCollapsed={() => {
-            // unfolding: the inspector and (small screens) the info popup would cover the panel, close them
-            if (panelCollapsed) {
-              setSelection(null);
-              if (small) setInfoOpen(false);
-            }
-            setPanelCollapsed(!panelCollapsed);
-          }}
-          childrenActive={picking !== "off" || routeLoading || routes !== null || routeError !== null}
-        >
-          <RouteSection
-            scheme={scheme}
-            picking={picking}
-            onPick={() => setPicking(picking === "off" ? "start" : "off")}
-            onClear={clearRoutes}
-            canPick={view === "geographic" && !costVisible}
-            routes={routes}
-            loading={routeLoading}
-            error={routeError}
+      {/* Small screens: one column at the bottom, so the cards never overlap: info popup,
+          then the panel (or the inspector in its place), then the data credits.
+          On desktop the wrapper has no box (display: contents) and each card keeps its spot. */}
+      <div className="bottom-stack">
+        {meta && infoOpen && (
+          <InfoPopup
+            meta={meta}
+            layout={view === "cost-space" ? (costData?.meta ?? null) : null}
+            onClose={() => setInfoOpen(false)}
           />
-        </Panel>
-      )}
+        )}
 
-      {meta && infoOpen && (
-        <InfoPopup
-          meta={meta}
-          layout={view === "cost-space" ? (costData?.meta ?? null) : null}
-          onClose={() => setInfoOpen(false)}
-        />
-      )}
+        {meta && !(small && selection) && (
+          <Panel
+            meta={meta}
+            scheme={scheme}
+            profile={profile}
+            onProfileChange={changeProfile}
+            factors={factors}
+            onFactorsChange={changeFactors}
+            infoOpen={infoOpen}
+            onToggleInfo={() => {
+              // small screens: the info popup stacks above the panel, so fold the panel to make room
+              if (!infoOpen && small) setPanelCollapsed(true);
+              setInfoOpen(!infoOpen);
+            }}
+            collapsible={small}
+            collapsed={panelCollapsed}
+            onToggleCollapsed={() => {
+              // unfolding: close the inspector, and on small screens the info popup, to make room
+              if (panelCollapsed) {
+                setSelection(null);
+                if (small) setInfoOpen(false);
+              }
+              setPanelCollapsed(!panelCollapsed);
+            }}
+            childrenActive={picking !== "off" || routeLoading || routes !== null || routeError !== null}
+          >
+            <RouteSection
+              scheme={scheme}
+              picking={picking}
+              onPick={() => setPicking(picking === "off" ? "start" : "off")}
+              onClear={clearRoutes}
+              canPick={view === "geographic" && !costVisible}
+              routes={routes}
+              loading={routeLoading}
+              error={routeError}
+            />
+          </Panel>
+        )}
+
+        {meta && selection && (
+          <Inspector
+            selection={selection}
+            meta={meta}
+            scheme={scheme}
+            profile={profile}
+            factors={factors}
+            onSelect={select}
+            onNodeLoaded={onNodeLoaded}
+          />
+        )}
+
+        {meta && small && <Attribution />}
+      </div>
 
       <div className="view-switch glass">
         <SegmentedControl
@@ -423,18 +442,6 @@ export default function App() {
           {scheme === "dark" ? <SunIcon /> : <MoonIcon />}
         </button>
       </div>
-
-      {meta && selection && (
-        <Inspector
-          selection={selection}
-          meta={meta}
-          scheme={scheme}
-          profile={profile}
-          factors={factors}
-          onSelect={select}
-          onNodeLoaded={onNodeLoaded}
-        />
-      )}
 
       {costVisible && view === "cost-space" && (
         <MorphSlider
